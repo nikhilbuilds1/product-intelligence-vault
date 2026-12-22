@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: Repo hygiene & secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # gitleaks scans the full commit range
+
+      - name: Repository hygiene check
+        run: ./scripts/check-repo-hygiene.sh
+
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: false
+
+  api:
+    name: Go API
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Detect Go code
+        id: detect
+        run: |
+          if find apps/api -name '*.go' -print -quit | grep -q .; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No Go packages yet (added in M2); skipping Go checks."
+          fi
+
+      - uses: actions/setup-go@v7
+        if: steps.detect.outputs.present == 'true'
+        with:
+          go-version-file: apps/api/go.mod
+          cache-dependency-path: apps/api/go.mod
+
+      - name: gofmt
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/api
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then echo "Not gofmt-formatted:"; echo "$unformatted"; exit 1; fi
+
+      - name: go vet
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/api
+        run: go vet ./...
+
+      - name: go test
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/api
+        run: go test -race ./...
+
+      # M2 adds: personal build must not link any AI provider (plan §3.3, layer 1).
+      #   go list -deps -tags personal ./cmd/api | grep -q internal/ai/gemini && exit 1
+
+  web:
+    name: Web
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Detect web app
+        id: detect
+        run: |
+          if [ -f apps/web/package.json ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No web app yet (added in M1); skipping web checks."
+          fi
+
+      - uses: actions/setup-node@v7
+        if: steps.detect.outputs.present == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/web
+        run: npm ci
+
+      - name: Lint
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/web
+        run: npm run lint --if-present
+
+      - name: Typecheck
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/web
+        run: npm run typecheck --if-present
+
+      - name: Test
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/web
+        run: npm test --if-present
+
+      - name: Build
+        if: steps.detect.outputs.present == 'true'
+        working-directory: apps/web
+        run: npm run build
