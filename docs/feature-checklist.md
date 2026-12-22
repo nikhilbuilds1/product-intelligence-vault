@@ -14,8 +14,8 @@ Tick items only when implemented **and** tested. Milestones follow plan §13.
 - [x] Environment templates (`.env.example`) and `docs/environments.md`
 - [x] Development guide and Makefile
 - [x] GitHub Actions CI workflow (validated with actionlint)
-- [ ] Public GitHub repo created with secret scanning + push protection enabled *(owner action)*
-- [ ] First CI run green on GitHub
+- [x] Public GitHub repo with secret scanning, push protection, Dependabot alerts, dependency graph
+- [x] First CI run green on GitHub
 
 ### M1 Frontend shell
 - [ ] Vite + React + strict TS, ESLint, Prettier, Vitest
