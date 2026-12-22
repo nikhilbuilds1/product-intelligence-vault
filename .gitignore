@@ -1,0 +1,47 @@
+# ── Secrets & environment ──────────────────────────────────────────────
+# Real values live only in Render, Cloudflare and GitHub Actions secrets.
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+credentials*.json
+service-account*.json
+gcloud*.json
+
+# ── Personal data: never commit ────────────────────────────────────────
+personal/
+private/
+uploads/
+exports/
+piv-export-*.zip
+tmp/
+
+# ── OS / editors ───────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# ── Node / frontend ────────────────────────────────────────────────────
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+playwright-report/
+test-results/
+blob-report/
+
+# ── Go / backend ───────────────────────────────────────────────────────
+apps/api/bin/
+*.test
+coverage.out
+cover.html
+
+# ── Claude Code (local, per-machine) ───────────────────────────────────
+.claude/settings.local.json
