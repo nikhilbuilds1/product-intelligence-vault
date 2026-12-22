@@ -20,16 +20,21 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0 # gitleaks scans the full commit range
+          fetch-depth: 0 # gitleaks scans the full history
 
       - name: Repository hygiene check
         run: ./scripts/check-repo-hygiene.sh
 
-      - name: gitleaks
-        uses: gitleaks/gitleaks-action@v3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GITLEAKS_ENABLE_COMMENTS: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: apps/api/go.mod
+          cache: false
+
+      # Run the gitleaks CLI directly (pinned) over the FULL history on every run.
+      # gitleaks-action scans `<first pushed commit>^..HEAD`, which fails when the
+      # push includes the root commit (it has no parent).
+      - name: gitleaks (full history)
+        run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --verbose --exit-code 1 .
 
   api:
     name: Go API
