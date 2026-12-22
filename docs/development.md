@@ -36,8 +36,9 @@ make doctor    # verify toolchain
 | `make help` | list commands | M0 |
 | `make hygiene` | scan tracked files for secrets/personal docs | M0 |
 | `make api-test` / `api-vet` / `api-fmt` | Go checks | M0 (code from M2) |
-| `npm run dev` (in `apps/web`) | Vite dev server with MSW | M1 ✓ |
-| `npm test` / `lint` / `typecheck` / `format:check` / `build` (in `apps/web`) | frontend checks (same as CI) | M1 ✓ |
+| `make web-install` | install frontend dependencies (`npm ci`) | M1 ✓ |
+| `make web-dev` / `make web-dev-personal` | Vite dev server with MSW (demo / personal UI) | M1 ✓ |
+| `make web-check` | all frontend checks (same as CI) | M1 ✓ |
 | `make api-run` | run the Go API against the demo DB with the mock AI | M2 |
 
 This table grows with each milestone.
@@ -59,6 +60,16 @@ Copy `apps/api/.env.example` → `apps/api/.env` and `apps/web/.env.example` →
 | E2E (Playwright) | CI | runs automatically on PRs (from M18) |
 
 ## Frontend (apps/web)
+**Easiest: run from the repo root, in any shell (bash or zsh):**
+```bash
+make web-install        # once, and after package-lock.json changes
+make web-dev            # http://localhost:5173 (demo UI), Ctrl+C to stop
+make web-dev-personal   # same, personal-environment UI
+make web-check          # format, lint, typecheck, test, build
+```
+The `web-*` targets load nvm, switch to the Node version in `.nvmrc` and set `NODE_OPTIONS=--use-system-ca`, all inside the command. Your shell config and default Node are left alone.
+
+**Manual (zsh, or a bash where nvm is loaded):**
 ```bash
 nvm use                 # Node 26 from .nvmrc (once per terminal)
 cd apps/web
@@ -73,6 +84,8 @@ npm run build           # production build → dist/
 To preview the personal-environment UI: `VITE_APP_MODE=personal npm run dev`.
 
 ## Troubleshooting
+- **`bash: nvm: command not found`:** nvm is a shell function loaded from `~/.zshrc`, so a bash terminal (e.g. VS Code's default here) doesn't have it. Use the `make web-*` targets, or load it for the current terminal only: `export NVM_DIR="$HOME/.nvm"; . "$NVM_DIR/nvm.sh"`.
+- **`ENOENT ... product-intelligence-vault/package.json`:** you ran `npm` from the repo root. The frontend lives in `apps/web` (or use `make web-dev`).
 - **npm fails with `SELF_SIGNED_CERT_IN_CHAIN` on a corporate network:** the network inspects TLS and Node doesn't trust its root certificate. Run the command with `NODE_OPTIONS=--use-system-ca` (Node reads the macOS Keychain). This is per command, with no global change.
 - **`go.mod requires go >= 1.27`:** you're using the system Go 1.20. Use `make` or `/opt/homebrew/bin/go`.
 - **Pre-commit blocks a commit:** read the listed reason. Move fictional documents to `samples/`; never commit `.env` files.
