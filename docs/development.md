@@ -10,7 +10,7 @@
 | Tool | Version | Notes |
 |---|---|---|
 | Go | 1.27+ | Installed via Homebrew at `/opt/homebrew/bin/go`. The system `go` (1.20 at `/usr/local/go`) is **left untouched** for other work; the Makefile uses the Homebrew binary automatically. |
-| Node | 26 LTS (`.nvmrc`) | 25.x also works for development |
+| Node | 26 LTS (`.nvmrc`) | Installed with **nvm**, side by side. Homebrew Node 25 is end-of-life and some dependencies (jsdom) refuse it. Run `nvm use` in the repo to switch. Your default Node is unchanged. |
 | git | any recent | |
 | gh (optional) | | GitHub CLI for PRs |
 
@@ -36,7 +36,8 @@ make doctor    # verify toolchain
 | `make help` | list commands | M0 |
 | `make hygiene` | scan tracked files for secrets/personal docs | M0 |
 | `make api-test` / `api-vet` / `api-fmt` | Go checks | M0 (code from M2) |
-| `npm run dev` (in `apps/web`) | Vite dev server with MSW | M1 |
+| `npm run dev` (in `apps/web`) | Vite dev server with MSW | M1 ✓ |
+| `npm test` / `lint` / `typecheck` / `format:check` / `build` (in `apps/web`) | frontend checks (same as CI) | M1 ✓ |
 | `make api-run` | run the Go API against the demo DB with the mock AI | M2 |
 
 This table grows with each milestone.
@@ -57,7 +58,22 @@ Copy `apps/api/.env.example` → `apps/api/.env` and `apps/web/.env.example` →
 | Go integration (Postgres) | CI | runs automatically on PRs |
 | E2E (Playwright) | CI | runs automatically on PRs (from M18) |
 
+## Frontend (apps/web)
+```bash
+nvm use                 # Node 26 from .nvmrc (once per terminal)
+cd apps/web
+npm ci                  # install exact versions from package-lock.json
+npm run dev             # http://localhost:5173 with MSW mocks, no backend needed
+npm test                # Vitest (jsdom)
+npm run lint            # ESLint (type-aware + React hooks + a11y)
+npm run typecheck       # tsc -b
+npm run format          # Prettier (+ Tailwind class sorting)
+npm run build           # production build → dist/
+```
+To preview the personal-environment UI: `VITE_APP_MODE=personal npm run dev`.
+
 ## Troubleshooting
+- **npm fails with `SELF_SIGNED_CERT_IN_CHAIN` on a corporate network:** the network inspects TLS and Node doesn't trust its root certificate. Run the command with `NODE_OPTIONS=--use-system-ca` (Node reads the macOS Keychain). This is per command, with no global change.
 - **`go.mod requires go >= 1.27`:** you're using the system Go 1.20. Use `make` or `/opt/homebrew/bin/go`.
 - **Pre-commit blocks a commit:** read the listed reason. Move fictional documents to `samples/`; never commit `.env` files.
 - **API slow on first request (deployed):** Render free tier is waking up (~1 min).

@@ -36,7 +36,7 @@ One codebase is deployed twice. The environments share **no** database, storage,
 
 | Component | Responsibility | Status |
 |---|---|---|
-| `apps/web` | React PWA: UI, auth session (Supabase JS, auth only), API calls via TanStack Query | planned (M1) |
+| `apps/web` | React PWA: UI, auth session (Supabase JS, auth only), API calls via TanStack Query | shell built (M1): routing, layout, theme, MSW; data/auth from M4+ |
 | `apps/api` | Go REST API: authN/Z, validation, business rules, uploads, job worker | planned (M2) |
 | `api/openapi.yaml` | API contract; TS types are generated from it | planned (M2) |
 | `db/migrations` | SQL schema (goose) | planned (M3) |
@@ -57,6 +57,28 @@ adapters           store (pgx + sqlc) · blob (Supabase Storage) · ai (gemini |
 ```
 
 Rules: every store method takes `userID`; the domain never imports adapter packages; adapters are chosen in `cmd/api` (composition root), with AI providers selected by **build tag** (see §6).
+
+## 3b. Frontend structure (M1)
+
+```
+src/
+├─ main.tsx              starts MSW (dev only), creates router, renders providers
+├─ app/
+│  ├─ router.tsx         createRoutes(mode): lazy page routes; /sandbox only in demo
+│  ├─ providers.tsx      AppModeContext + ThemeProvider (QueryClient joins in M6)
+│  ├─ app-mode.ts        useAppMode(): build env today, server capabilities from M4
+│  ├─ navigation.ts      NAV_ITEMS: one source for sidebar + bottom bar
+│  ├─ layouts/AppShell   sidebar ≥ md, top bar + bottom tabs < md, skip link
+│  ├─ RouteErrorBoundary errors render inside the shell; raw messages never shown
+│  └─ theme/             context + provider (system preference, persistence)
+├─ features/<feature>/pages/   one lazily loaded chunk per page
+├─ components/           EmptyState, ErrorState, PageHeader, PageLoader, PrivacyBanner, ThemeToggle
+├─ components/ui/        shadcn/ui (Radix) primitives: owned, generated code
+├─ lib/env.ts            Zod-validated VITE_* config
+└─ mocks/                MSW handlers shared by browser (dev) and Node (tests)
+```
+
+Routing uses React Router **data mode**. Pages are code-split with `lazy`. Framework code is split into `react-vendor` and `ui-vendor` chunks for long-term caching.
 
 ## 4. Key flows *(planned)*
 

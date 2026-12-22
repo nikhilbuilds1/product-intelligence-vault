@@ -21,7 +21,9 @@ Product Intelligence Vault: AI-assisted personal product and document management
 
 ## Toolchain
 - **Go:** use `/opt/homebrew/bin/go` (1.27+). The system `go` on PATH is 1.20 and is used for other work; **do not change it or PATH**. The Makefile's `GO` variable already points at the right binary.
-- **Node:** 26 LTS (see `.nvmrc`); the locally installed 25.x also works.
+- **Node:** 26 LTS via nvm (`nvm use`; see `.nvmrc`). Homebrew Node 25 is EOL and rejected by some deps; don't change the system default.
+- **Corporate network:** npm may fail with `SELF_SIGNED_CERT_IN_CHAIN`; prefix npm/npx with `NODE_OPTIONS=--use-system-ca`.
+- **Frontend checks:** in `apps/web`: `npm run format:check && npm run lint && npm run typecheck && npm test && npm run build`.
 - Common commands: `make help`, `make doctor`, `make hygiene`, `make api-test`.
 
 ## Repository layout

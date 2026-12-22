@@ -18,10 +18,11 @@ Tick items only when implemented **and** tested. Milestones follow plan §13.
 - [x] First CI run green on GitHub
 
 ### M1 Frontend shell
-- [ ] Vite + React + strict TS, ESLint, Prettier, Vitest
-- [ ] Tailwind + shadcn/ui, design tokens, dark mode
-- [ ] Router, lazy routes, responsive AppShell (sidebar / bottom nav)
-- [ ] EmptyState, PageHeader, ErrorState; MSW wired
+- [x] Vite + React + strict TS, ESLint (type-aware, hooks, a11y), Prettier, Vitest
+- [x] Tailwind + shadcn/ui, design tokens, dark mode (light/dark/system, persisted, no flash)
+- [x] Router, lazy routes, responsive AppShell (sidebar / bottom nav), route error boundaries, 404
+- [x] EmptyState, PageHeader, ErrorState, PageLoader, PrivacyBanner; MSW wired (dev + tests)
+- [x] Environment-aware UI: AI Sandbox route/nav only in demo; privacy banner per mode
 
 ### M2 Go API skeleton
 - [ ] Config loading + validation
