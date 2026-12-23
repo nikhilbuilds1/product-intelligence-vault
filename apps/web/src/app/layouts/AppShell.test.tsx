@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { AppShell } from '@/app/layouts/AppShell'
 import { RouteErrorBoundary } from '@/app/RouteErrorBoundary'
@@ -92,5 +92,34 @@ describe('AppShell', () => {
     await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
     expect(screen.getByRole('link', { name: 'Skip to content' })).toHaveAttribute('href', '#main')
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main')
+  })
+
+  it('titles each page and does not move focus on the first load', async () => {
+    renderApp({ route: '/' })
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+    expect(document.title).toBe('Dashboard – Product Intelligence Vault')
+    expect(document.body).toHaveFocus()
+  })
+
+  it('moves focus to the new page heading and updates the title after navigation', async () => {
+    const { user } = renderApp({ route: '/' })
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+
+    await user.click(sidebarNav().getByRole('link', { name: 'Warranties' }))
+
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Warranties' })
+    expect(heading).toHaveFocus()
+    expect(document.title).toBe('Warranties – Product Intelligence Vault')
+  })
+
+  it('focuses <main> when the new page has no <h1> (e.g. not found)', async () => {
+    const { router } = renderApp({ route: '/' })
+    await screen.findByRole('heading', { level: 1, name: 'Dashboard' })
+
+    await act(() => router.navigate('/missing'))
+
+    await screen.findByRole('region', { name: 'Page not found' })
+    expect(screen.getByRole('main')).toHaveFocus()
+    expect(document.title).toBe('Page not found – Product Intelligence Vault')
   })
 })

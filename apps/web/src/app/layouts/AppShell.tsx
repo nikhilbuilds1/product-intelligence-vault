@@ -1,4 +1,5 @@
-import { NavLink, Outlet, useNavigation } from 'react-router'
+import { useEffect, useRef } from 'react'
+import { NavLink, Outlet, useLocation, useNavigation } from 'react-router'
 import { useAppMode } from '@/app/app-mode'
 import { navItemsFor, type NavItem } from '@/app/navigation'
 import { ModeBadge } from '@/components/ModeBadge'
@@ -19,6 +20,22 @@ export function AppShell() {
   // Data routers keep the current page visible while the next page's code loads;
   // "loading" lets us show a progress hint instead of a blank screen.
   const isNavigating = useNavigation().state === 'loading'
+  const { pathname } = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+  const previousPathname = useRef(pathname)
+
+  // Client-side navigation doesn't reload the page, so the browser neither
+  // resets focus nor announces anything: a screen-reader user hears nothing
+  // after clicking a link. Move focus to the new page's <h1> (or <main> if a
+  // page has none), which announces it. Comparing with the previous path skips
+  // the first load (and StrictMode's second effect run in development).
+  useEffect(() => {
+    if (previousPathname.current === pathname) return
+    previousPathname.current = pathname
+    const main = mainRef.current
+    const heading = main?.querySelector<HTMLElement>('h1')
+    ;(heading ?? main)?.focus()
+  }, [pathname])
 
   return (
     <div className="min-h-dvh bg-background text-foreground">
@@ -69,6 +86,7 @@ export function AppShell() {
       <div className="md:pl-60">
         <PrivacyBanner />
         <main
+          ref={mainRef}
           id="main"
           tabIndex={-1}
           className="mx-auto w-full max-w-5xl px-4 pt-6 pb-28 outline-none md:px-8 md:pt-10 md:pb-12"
