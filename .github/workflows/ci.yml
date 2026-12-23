@@ -78,55 +78,82 @@ jobs:
       # M2 adds: personal build must not link any AI provider (plan §3.3, layer 1).
       #   go list -deps -tags personal ./cmd/api | grep -q internal/ai/gemini && exit 1
 
+  # No "detect" step or --if-present: the web app exists, so a missing script
+  # or a moved package.json must fail CI, not silently skip a check.
   web:
     name: Web
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/web
     steps:
       - uses: actions/checkout@v7
 
-      - name: Detect web app
-        id: detect
-        run: |
-          if [ -f apps/web/package.json ]; then
-            echo "present=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "present=false" >> "$GITHUB_OUTPUT"
-            echo "::notice::No web app yet (added in M1); skipping web checks."
-          fi
-
       - uses: actions/setup-node@v7
-        if: steps.detect.outputs.present == 'true'
         with:
           node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
 
       - name: Install
-        if: steps.detect.outputs.present == 'true'
-        working-directory: apps/web
         run: npm ci
 
       - name: Format check
-        if: steps.detect.outputs.present == 'true'
-        working-directory: apps/web
-        run: npm run format:check --if-present
+        run: npm run format:check
 
       - name: Lint
-        if: steps.detect.outputs.present == 'true'
-        working-directory: apps/web
-        run: npm run lint --if-present
+        run: npm run lint
 
       - name: Typecheck
-        if: steps.detect.outputs.present == 'true'
-        working-directory: apps/web
-        run: npm run typecheck --if-present
+        run: npm run typecheck
 
       - name: Test
-        if: steps.detect.outputs.present == 'true'
-        working-directory: apps/web
-        run: npm test --if-present
+        run: npm test
 
-      - name: Build
-        if: steps.detect.outputs.present == 'true'
+      - name: Misconfigured production builds must fail
+        run: ./scripts/check-config-guards.sh
+
+  # Build each production variant with explicit configuration and inspect the
+  # files users would actually download (not just the React route tree).
+  web-build:
+    name: Web build (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [demo, personal]
+    env:
+      VITE_APP_MODE: ${{ matrix.mode }}
+      # Placeholder: real deployments set their own URL in Cloudflare Pages.
+      VITE_API_URL: https://api.example.invalid
+    defaults:
+      run:
         working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build (${{ matrix.mode }})
         run: npm run build
+
+      - name: Inspect bundle (MSW, localhost, secrets; sandbox/Gemini for personal)
+        run: node scripts/check-bundle.mjs dist "$VITE_APP_MODE" "$VITE_API_URL"
+
+      # Guard against a checker that passes everything: the demo bundle contains
+      # the sandbox, so the personal rules MUST reject it.
+      - name: Bundle checker detects demo code under personal rules
+        if: matrix.mode == 'demo'
+        run: |
+          if node scripts/check-bundle.mjs dist personal > /dev/null 2>&1; then
+            echo "::error::check-bundle.mjs accepted the demo bundle under personal rules"
+            exit 1
+          fi
+          echo "Checker correctly rejected the demo bundle under personal rules."

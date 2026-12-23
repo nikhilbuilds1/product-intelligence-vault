@@ -57,5 +57,16 @@ web-dev: ## Run the frontend (demo mode) at http://localhost:5173
 web-dev-personal: ## Run the frontend in personal mode at http://localhost:5173
 	@$(with_node) cd $(WEB_DIR) && VITE_APP_MODE=personal npm run dev
 
-web-check: ## Run all frontend checks (same as CI)
-	@$(with_node) cd $(WEB_DIR) && npm run format:check && npm run lint && npm run typecheck && npm test && npm run build
+# Placeholder API URL for local production builds (deployments set their own).
+WEB_CHECK_API_URL := https://api.example.invalid
+
+web-check: ## Run all frontend checks, build demo + personal and inspect both (same as CI)
+	@$(with_node) cd $(WEB_DIR) && npm run format:check && npm run lint && npm run typecheck && npm test && \
+	./scripts/check-config-guards.sh && \
+	for mode in demo personal; do \
+	  echo "▶ $$mode production build"; \
+	  VITE_APP_MODE=$$mode VITE_API_URL=$(WEB_CHECK_API_URL) npx vite build --outDir dist/$$mode --emptyOutDir --logLevel warn && \
+	  node scripts/check-bundle.mjs dist/$$mode $$mode $(WEB_CHECK_API_URL) || exit 1; \
+	done && \
+	! node scripts/check-bundle.mjs dist/demo personal >/dev/null 2>&1 && \
+	echo "✓ checker rejects the demo bundle under personal rules"
