@@ -11,10 +11,18 @@ export default defineConfig(({ command, mode }) => {
   // .env files AND the process environment (e.g. Cloudflare Pages variables).
   // `vite build` uses the strict production rules: missing, invalid, unknown or
   // secret-looking variables fail the build here, with a readable message.
-  parseEnv(loadEnv(mode, import.meta.dirname, 'VITE_'), { production: command === 'build' })
+  const appEnv = parseEnv(loadEnv(mode, import.meta.dirname, 'VITE_'), {
+    production: command === 'build',
+  })
 
   return {
     envDir: import.meta.dirname,
+    define: {
+      // A compile-time constant (not a runtime value): in personal builds every
+      // `__DEMO_BUILD__ && …` becomes `false && …`, and the bundler deletes that
+      // code, including lazy imports, so demo-only pages never reach the bundle.
+      __DEMO_BUILD__: JSON.stringify(appEnv.appMode === 'demo'),
+    },
     plugins: [
       react(),
       tailwindcss(),

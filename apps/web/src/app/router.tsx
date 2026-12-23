@@ -45,8 +45,10 @@ export function createRoutes(mode: AppMode): RouteObject[] {
     },
   ]
 
-  // The sandbox route doesn't exist in the personal build: /sandbox → 404 there.
-  if (mode === 'demo') {
+  // The sandbox route doesn't exist in the personal app: /sandbox → 404 there.
+  // `__DEMO_BUILD__` removes this block, and the SandboxPage chunk, from personal
+  // bundles; `mode` keeps it testable in both modes.
+  if (__DEMO_BUILD__ && mode === 'demo') {
     pages.push({
       path: 'sandbox',
       lazy: async () => ({

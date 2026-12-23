@@ -27,7 +27,18 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { to: '/products', label: 'Products', icon: Package, modes: BOTH, inBottomBar: true },
   { to: '/documents', label: 'Documents', icon: FileText, modes: BOTH, inBottomBar: true },
   { to: '/warranties', label: 'Warranties', icon: ShieldCheck, modes: BOTH, inBottomBar: true },
-  { to: '/sandbox', label: 'AI Sandbox', icon: FlaskConical, modes: ['demo'], inBottomBar: false },
+  // Deleted from personal bundles at build time (see vite-env.d.ts).
+  ...(__DEMO_BUILD__
+    ? [
+        {
+          to: '/sandbox',
+          label: 'AI Sandbox',
+          icon: FlaskConical,
+          modes: ['demo'] as const,
+          inBottomBar: false,
+        },
+      ]
+    : []),
   { to: '/settings', label: 'Settings', icon: Settings, modes: BOTH, inBottomBar: true },
 ]
 

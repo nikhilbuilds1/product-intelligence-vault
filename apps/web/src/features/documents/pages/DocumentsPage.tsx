@@ -14,7 +14,8 @@ export function DocumentsPage() {
         description="Invoices, warranty cards, manuals and service reports, with the original files always kept."
         actions={
           // The sandbox isn't in the mobile bottom bar, so it's linked from here.
-          mode === 'demo' ? (
+          // `__DEMO_BUILD__` strips the link from personal bundles.
+          __DEMO_BUILD__ && mode === 'demo' ? (
             <Button asChild variant="outline" size="sm">
               <Link to="/sandbox">
                 <FlaskConical aria-hidden="true" />
