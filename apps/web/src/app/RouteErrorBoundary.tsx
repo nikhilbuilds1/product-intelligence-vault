@@ -1,6 +1,7 @@
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
 import { ErrorState } from '@/components/ErrorState'
 import { Button } from '@/components/ui/button'
+import { useDocumentTitle } from '@/lib/use-document-title'
 
 /**
  * Rendered by React Router when a route throws during render or while loading
@@ -9,8 +10,11 @@ import { Button } from '@/components/ui/button'
  */
 export function RouteErrorBoundary() {
   const error = useRouteError()
+  const notFound = isRouteErrorResponse(error) && error.status === 404
+  useDocumentTitle(notFound ? 'Page not found' : 'Something went wrong')
 
-  if (isRouteErrorResponse(error) && error.status === 404) {
+  // Kept for loaders (from M6) that throw a 404, e.g. another user's resource.
+  if (notFound) {
     return (
       <div className="p-6">
         <ErrorState title="Page not found" description="This page doesn't exist." />
@@ -18,9 +22,8 @@ export function RouteErrorBoundary() {
     )
   }
 
-  // Never render raw error messages: they can leak internals. Log for developers.
-  console.error(error)
-
+  // Logging happens once per error in RouterProvider's onError (main.tsx), not
+  // here: this component can re-render. Never render raw messages either.
   return (
     <div className="p-6">
       <ErrorState

@@ -13,6 +13,7 @@ afterEach(() => {
   server.resetHandlers() // drop per-test handler overrides
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 afterAll(() => {

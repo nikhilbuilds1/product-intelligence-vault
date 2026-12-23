@@ -4,6 +4,7 @@ import { RouterProvider } from 'react-router/dom'
 import { AppProviders } from '@/app/providers'
 import { createAppRouter } from '@/app/router'
 import { env } from '@/lib/env'
+import { reportError } from '@/lib/report-error'
 import './index.css'
 
 /**
@@ -27,10 +28,28 @@ const router = createAppRouter(env.appMode)
 // `finally`, not `then`: even if mocking fails unexpectedly (e.g. the mocks chunk
 // can't load), the app still renders; the error is still reported in the console.
 void enableMocking().finally(() => {
-  createRoot(rootElement).render(
+  // By default React logs errors caught by error boundaries with
+  // console.error(error), even in production. Route them through reportError,
+  // which logs only the error kind in production.
+  createRoot(rootElement, {
+    onCaughtError: (error) => {
+      reportError('Render error', error)
+    },
+    onUncaughtError: (error) => {
+      reportError('Uncaught error', error)
+    },
+  }).render(
     <StrictMode>
       <AppProviders mode={env.appMode}>
-        <RouterProvider router={router} />
+        {/* onError also replaces React Router's own raw console.error. Render
+            errors (they carry errorInfo) are already reported by onCaughtError,
+            so only loader/action errors are reported here. */}
+        <RouterProvider
+          router={router}
+          onError={(error, { errorInfo }) => {
+            if (!errorInfo) reportError('Route error', error)
+          }}
+        />
       </AppProviders>
     </StrictMode>,
   )
