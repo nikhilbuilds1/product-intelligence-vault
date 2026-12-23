@@ -12,12 +12,13 @@
     <title>Product Intelligence Vault</title>
     <script>
       // Apply the saved theme before first paint to avoid a light→dark flash.
-      // Mirrors src/app/theme/ThemeProvider.tsx; storage may be unavailable (private mode), so guard it.
+      // Must match src/app/theme/ThemeProvider.tsx: "light"/"dark" are explicit; anything
+      // else (unset, "system" or an invalid value) follows the OS, so there is no flash
+      // when React takes over. Storage may be unavailable (private mode), so guard it.
       try {
         var t = localStorage.getItem('piv-theme')
         var dark =
-          t === 'dark' ||
-          ((t === null || t === 'system') && matchMedia('(prefers-color-scheme: dark)').matches)
+          t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
         if (dark) document.documentElement.classList.add('dark')
       } catch (e) {}
     </script>

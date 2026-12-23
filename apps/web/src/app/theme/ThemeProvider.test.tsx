@@ -1,6 +1,7 @@
 import { act, render, renderHook, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import indexHtml from '../../../index.html?raw'
 import { mockMatchMedia } from '@/test/match-media'
 import { ThemeProvider } from './ThemeProvider'
 import { THEME_STORAGE_KEY, useTheme } from './theme-context'
@@ -25,6 +26,18 @@ function ThemeProbe() {
 }
 
 const html = document.documentElement
+
+/** Run the inline theme script from the real index.html. */
+function runPrePaintScript() {
+  const source = /<script>([\s\S]*?)<\/script>/.exec(indexHtml)?.[1]
+  if (!source) throw new Error('pre-paint <script> not found in index.html')
+  // Run it in the test's scope so `matchMedia`/`localStorage` resolve to the
+  // test globals. (A real <script> element would run in jsdom's own window,
+  // whose built-in matchMedia ignores our mock.) This is our own static source.
+  // eslint-disable-next-line @typescript-eslint/no-implied-eval
+  const run = new Function(source) as () => void
+  run()
+}
 
 describe('ThemeProvider', () => {
   beforeEach(() => {
@@ -108,6 +121,28 @@ describe('ThemeProvider', () => {
     expect(media.listenerCount()).toBe(1)
     unmount()
     expect(media.listenerCount()).toBe(0)
+  })
+
+  // index.html applies the theme before React loads. If the two disagree, the
+  // page flashes from one theme to the other on load.
+  it.each([
+    [null, false],
+    [null, true],
+    ['system', true],
+    ['light', true],
+    ['dark', false],
+    ['purple', true],
+    ['purple', false],
+  ])('pre-paint script agrees with ThemeProvider (stored %s, OS dark: %s)', (stored, osDark) => {
+    mockMatchMedia(osDark)
+    if (stored !== null) localStorage.setItem(THEME_STORAGE_KEY, stored)
+
+    runPrePaintScript()
+    const prePaintDark = html.classList.contains('dark')
+    html.classList.remove('dark')
+
+    render(<ThemeProvider>{null}</ThemeProvider>)
+    expect(prePaintDark).toBe(html.classList.contains('dark'))
   })
 
   it('throws a clear error when useTheme is used outside the provider', () => {
