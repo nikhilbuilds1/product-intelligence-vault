@@ -10,7 +10,7 @@ import './index.css'
  * In development, start the MSW service worker BEFORE rendering, so the very
  * first API request is already intercepted. `import.meta.env.DEV` is replaced
  * with `false` in production builds, so the bundler drops this branch and MSW
- * never ships to users.
+ * never ships to users (CI inspects the bundle to prove it).
  */
 async function enableMocking(): Promise<void> {
   if (import.meta.env.DEV && env.apiMocking) {
@@ -24,7 +24,9 @@ if (!rootElement) throw new Error('Missing #root element in index.html')
 
 const router = createAppRouter(env.appMode)
 
-void enableMocking().then(() => {
+// `finally`, not `then`: even if mocking fails unexpectedly (e.g. the mocks chunk
+// can't load), the app still renders; the error is still reported in the console.
+void enableMocking().finally(() => {
   createRoot(rootElement).render(
     <StrictMode>
       <AppProviders mode={env.appMode}>

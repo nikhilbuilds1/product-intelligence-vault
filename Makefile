@@ -7,7 +7,7 @@ API_DIR := apps/api
 .DEFAULT_GOAL := help
 WEB_DIR := apps/web
 .PHONY: help doctor hooks hygiene api-fmt api-fmt-check api-vet api-test \
-	web-install web-dev web-dev-personal web-check
+	web-install web-dev web-dev-personal web-dev-lan web-check
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-15s\033[0m %s\n",$$1,$$2}'
@@ -56,6 +56,14 @@ web-dev: ## Run the frontend (demo mode) at http://localhost:5173
 
 web-dev-personal: ## Run the frontend in personal mode at http://localhost:5173
 	@$(with_node) cd $(WEB_DIR) && VITE_APP_MODE=personal npm run dev
+
+web-dev-lan: ## Serve the frontend to your LAN for phone testing (TRUSTED networks only)
+	@echo "⚠  This exposes the dev server, including your source code, to every device on this network."
+	@echo "   Use it only on a trusted home network. Never on office, VPN, hotel or public Wi-Fi."
+	@echo "   Phones load http://<LAN-IP>:5173, which browsers do not treat as a secure context:"
+	@echo "   service workers are unavailable there, so MSW mocks are OFF (the console explains why)."
+	@echo "   Press Ctrl+C to stop. Use 'make web-dev' for localhost-only."
+	@$(with_node) cd $(WEB_DIR) && npm run dev -- --host
 
 # Placeholder API URL for local production builds (deployments set their own).
 WEB_CHECK_API_URL := https://api.example.invalid

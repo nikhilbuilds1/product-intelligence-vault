@@ -36,6 +36,9 @@ export default defineConfig(({ command, mode }) => {
       },
     },
     server: {
+      // Only this machine can connect (Vite's default, made explicit). For phone
+      // testing on a trusted network use `make web-dev-lan` (--host overrides this).
+      host: 'localhost',
       port: 5173,
       strictPort: true,
     },
