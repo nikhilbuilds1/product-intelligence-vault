@@ -1,41 +1,36 @@
-import { z } from 'zod'
+import { parseEnv, type AppMode, type Env } from './env-schema'
+
+export type { AppMode, Env } from './env-schema'
 
 /**
- * Runtime-validated frontend configuration.
+ * The app's validated configuration.
  *
- * `import.meta.env` is typed by Vite as loose strings, and a typo in a Cloudflare
- * env var would otherwise fail silently. Parsing it once with Zod gives a typed
- * object and a clear error at startup. Every VITE_* value is PUBLIC (bundled into
- * JS), so this module must never hold secrets.
+ * Each variable is read BY NAME. Vite replaces `import.meta.env.VITE_X` with
+ * that one value at build time; passing the whole `import.meta.env` object
+ * would embed every VITE_* variable in the bundle, including ones we never use.
+ *
+ * Development: parsed with the full rules and defaults (env-schema.ts).
+ * Production: vite.config.ts already validated these exact values with the
+ * strict rules, or the build failed. `import.meta.env.DEV` is the literal
+ * `false` there, so the bundler deletes the development branch, and with it
+ * the schema module, Zod and the localhost default.
  */
-const envSchema = z.object({
-  VITE_APP_MODE: z.enum(['demo', 'personal']).default('demo'),
-  VITE_API_MOCKING: z.enum(['msw', 'off']).optional(),
-  VITE_API_URL: z.url().default('http://localhost:8080'),
-  DEV: z.boolean().default(false),
-})
+export const env: Env = import.meta.env.DEV
+  ? parseEnv(
+      {
+        VITE_APP_MODE: import.meta.env.VITE_APP_MODE,
+        VITE_API_URL: import.meta.env.VITE_API_URL,
+        VITE_API_MOCKING: import.meta.env.VITE_API_MOCKING,
+      },
+      { production: false },
+    )
+  : fromBuild(import.meta.env.VITE_APP_MODE, import.meta.env.VITE_API_URL)
 
-export type AppMode = 'demo' | 'personal'
-
-export interface Env {
-  appMode: AppMode
-  /** Serve API responses from MSW in the browser (development only). */
-  apiMocking: boolean
-  apiUrl: string
-}
-
-export function parseEnv(raw: Record<string, unknown>): Env {
-  const result = envSchema.safeParse(raw)
-  if (!result.success) {
-    throw new Error(`Invalid frontend configuration:\n${z.prettifyError(result.error)}`)
+function fromBuild(appMode: string | undefined, apiUrl: string | undefined): Env {
+  // Backstop only: unreachable unless the build-time validation was bypassed.
+  if ((appMode !== 'demo' && appMode !== 'personal') || !apiUrl) {
+    throw new Error('Invalid frontend configuration: rebuild with VITE_APP_MODE and VITE_API_URL')
   }
-  const { VITE_APP_MODE, VITE_API_MOCKING, VITE_API_URL, DEV } = result.data
-  return {
-    appMode: VITE_APP_MODE,
-    // Default: mocks on in development, always off in production builds.
-    apiMocking: DEV && (VITE_API_MOCKING ?? 'msw') === 'msw',
-    apiUrl: VITE_API_URL.replace(/\/+$/, ''),
-  }
+  const mode: AppMode = appMode
+  return { appMode: mode, apiMocking: false, apiUrl: apiUrl.replace(/\/+$/, '') }
 }
-
-export const env: Env = parseEnv(import.meta.env)
