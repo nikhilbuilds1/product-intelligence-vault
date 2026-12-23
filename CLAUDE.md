@@ -21,8 +21,10 @@ Product Intelligence Vault: AI-assisted personal product and document management
 
 ## Toolchain
 - **Go:** use `/opt/homebrew/bin/go` (1.27+). The system `go` on PATH is 1.20 and is used for other work; **do not change it or PATH**. The Makefile's `GO` variable already points at the right binary.
-- **Node:** 26 LTS (see `.nvmrc`); the locally installed 25.x also works.
-- Common commands: `make help`, `make doctor`, `make hygiene`, `make api-test`.
+- **Node:** 26 LTS via nvm (`nvm use`; see `.nvmrc`). Homebrew Node 25 is EOL and rejected by some deps; don't change the system default.
+- **Corporate network:** npm may fail with `SELF_SIGNED_CERT_IN_CHAIN`; prefix npm/npx with `NODE_OPTIONS=--use-system-ca`.
+- **Frontend checks:** `make web-check` (or in `apps/web`: `npm run format:check && npm run lint && npm run typecheck && npm test && npm run build`). The `make web-*` targets load nvm themselves, because the owner's VS Code terminal is bash and nvm is only loaded in zsh.
+- Common commands: `make help`, `make doctor`, `make hygiene`, `make api-test`, `make web-install`, `make web-dev`, `make web-dev-personal`, `make web-check`.
 
 ## Repository layout
 ```
@@ -48,6 +50,11 @@ docs/            architecture, API, ADRs, checklists, limitations
 - Server state lives in TanStack Query (query-key factories per feature); local UI state stays in components. No global store unless justified.
 - Accessible by default: semantic elements, labels, keyboard support, visible focus.
 - Mobile-first layouts (360 px minimum).
+- **Build variants (ADR 0012):**
+  - Guard demo-only code with `__DEMO_BUILD__ && mode === 'demo'` in the module that contains it, so personal bundles don't include it. Add new demo-only wording to `PERSONAL_ONLY` in `scripts/check-bundle.mjs`.
+  - New `VITE_*` variables go in `ALLOWED_ENV_VARS` (`src/lib/env-schema.ts`) and `src/vite-env.d.ts`. Never secrets; don't weaken the secret-name rule.
+  - Read env by name (`import.meta.env.VITE_X`), never the whole object.
+- **Errors:** log only through `reportError` (`src/lib/report-error.ts`); never `console.error(error)` directly.
 
 **SQL**
 - Migrations are append-only and backward-compatible (expand → migrate → contract), because development shares the demo database.

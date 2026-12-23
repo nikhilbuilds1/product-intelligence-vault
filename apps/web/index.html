@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta
+      name="description"
+      content="Organise product documents, track warranties and get answers with cited sources."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Product Intelligence Vault</title>
+    <script>
+      // Apply the saved theme before first paint to avoid a light→dark flash.
+      // Must match src/app/theme/ThemeProvider.tsx: "light"/"dark" are explicit; anything
+      // else (unset, "system" or an invalid value) follows the OS, so there is no flash
+      // when React takes over. Storage may be unavailable (private mode), so guard it.
+      try {
+        var t = localStorage.getItem('piv-theme')
+        var dark =
+          t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        if (dark) document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

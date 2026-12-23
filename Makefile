@@ -5,14 +5,16 @@ GO ?= $(shell if [ -x /opt/homebrew/bin/go ]; then echo /opt/homebrew/bin/go; el
 API_DIR := apps/api
 
 .DEFAULT_GOAL := help
-.PHONY: help doctor hooks hygiene api-fmt api-fmt-check api-vet api-test
+WEB_DIR := apps/web
+.PHONY: help doctor hooks hygiene api-fmt api-fmt-check api-vet api-test \
+	web-install web-dev web-dev-personal web-dev-lan web-check
 
 help: ## List available commands
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  \033[36m%-15s\033[0m %s\n",$$1,$$2}'
 
 doctor: ## Check the local toolchain (no services needed)
 	@echo "go:   $$($(GO) version 2>/dev/null || echo 'missing')  [$(GO)]"
-	@echo "node: $$(node --version 2>/dev/null || echo 'missing')"
+	@echo "node: $$($(with_node) node --version 2>/dev/null || echo 'missing')  [via nvm, .nvmrc]"
 	@echo "npm:  $$(npm --version 2>/dev/null || echo 'missing')"
 	@echo "git hooks: $$(git config core.hooksPath || echo 'not installed (run: make hooks)')"
 	@$(GO) version | grep -Eq 'go1\.(2[7-9]|[3-9][0-9])' || { echo "✗ Go 1.27+ required. Install: brew install go (or set GO=/path/to/go)"; exit 1; }
@@ -40,3 +42,39 @@ api-vet: ## Run go vet
 
 api-test: ## Run Go unit tests
 	@$(call in_api,$(GO) test ./...)
+
+# Load nvm and switch to the Node version in .nvmrc, in whatever shell `make`
+# runs (bash or zsh). Your shell config and default Node are left untouched.
+# --use-system-ca makes Node trust the macOS Keychain (corporate TLS inspection).
+with_node = export NVM_DIR="$${NVM_DIR:-$$HOME/.nvm}"; . "$$NVM_DIR/nvm.sh" && nvm use >/dev/null && export NODE_OPTIONS=--use-system-ca &&
+
+web-install: ## Install frontend dependencies (exact lockfile versions)
+	@$(with_node) cd $(WEB_DIR) && npm ci
+
+web-dev: ## Run the frontend (demo mode) at http://localhost:5173
+	@$(with_node) cd $(WEB_DIR) && npm run dev
+
+web-dev-personal: ## Run the frontend in personal mode at http://localhost:5173
+	@$(with_node) cd $(WEB_DIR) && VITE_APP_MODE=personal npm run dev
+
+web-dev-lan: ## Serve the frontend to your LAN for phone testing (TRUSTED networks only)
+	@echo "⚠  This exposes the dev server, including your source code, to every device on this network."
+	@echo "   Use it only on a trusted home network. Never on office, VPN, hotel or public Wi-Fi."
+	@echo "   Phones load http://<LAN-IP>:5173, which browsers do not treat as a secure context:"
+	@echo "   service workers are unavailable there, so MSW mocks are OFF (the console explains why)."
+	@echo "   Press Ctrl+C to stop. Use 'make web-dev' for localhost-only."
+	@$(with_node) cd $(WEB_DIR) && npm run dev -- --host
+
+# Placeholder API URL for local production builds (deployments set their own).
+WEB_CHECK_API_URL := https://api.example.invalid
+
+web-check: ## Run all frontend checks, build demo + personal and inspect both (same as CI)
+	@$(with_node) cd $(WEB_DIR) && npm run format:check && npm run lint && npm run typecheck && npm test && \
+	./scripts/check-config-guards.sh && \
+	for mode in demo personal; do \
+	  echo "▶ $$mode production build"; \
+	  VITE_APP_MODE=$$mode VITE_API_URL=$(WEB_CHECK_API_URL) npx vite build --outDir dist/$$mode --emptyOutDir --logLevel warn && \
+	  node scripts/check-bundle.mjs dist/$$mode $$mode $(WEB_CHECK_API_URL) || exit 1; \
+	done && \
+	! node scripts/check-bundle.mjs dist/demo personal >/dev/null 2>&1 && \
+	echo "✓ checker rejects the demo bundle under personal rules"

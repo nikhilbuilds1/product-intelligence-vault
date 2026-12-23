@@ -31,6 +31,11 @@ Tick a concept when you can **explain it in an interview without notes** and poi
 - [ ] Typed API client and Problem-Details error handling *(M6)*
 - [ ] Capability-driven UI (server tells UI what's allowed) *(M4)*
 - [ ] Accessibility: semantics, labels, focus management, keyboard *(M1→)*
+  - [ ] SPA route changes: page titles and moving focus to the new `<h1>` *(M1)*
+- [ ] Build-time configuration: what `import.meta.env` really is, why VITE_* values are public, validating env at build time *(M1)*
+- [ ] Compile-time constants (`define`) and dead-code elimination: shipping different code per build variant *(M1)*
+- [ ] Verifying build output (bundle inspection) instead of trusting source code *(M1)*
+- [ ] Error handling in production: React `onCaughtError`/`onUncaughtError`, React Router `onError`, not logging sensitive data *(M1)*
 - [ ] Styling system: Tailwind tokens, shadcn/ui ownership model, dark mode *(M1)*
 - [ ] PWA: manifest, service worker, caching strategies, share target *(M18)*
 
