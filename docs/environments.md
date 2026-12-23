@@ -37,15 +37,21 @@
 
 ## Frontend variables (`apps/web/.env.example`)
 
-All `VITE_*` values are **public** (bundled into JavaScript). Only publishable keys belong here.
+All `VITE_*` values are **public** (bundled into JavaScript). Only publishable values belong here.
 
-| Variable | Demo | Personal |
-|---|---|---|
-| `VITE_APP_MODE` | `demo` | `personal` |
-| `VITE_API_MOCKING` | `off` | `off` |
-| `VITE_API_URL` | api-demo URL | api-personal URL |
-| `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` | demo project | personal project |
-| `VITE_TURNSTILE_SITE_KEY` | ✓ | empty |
+Rules, enforced when Vite loads its config ([ADR 0012](decisions/0012-build-time-frontend-variants.md), `src/lib/env-schema.ts`):
+- **Allowlist:** only names in `ALLOWED_ENV_VARS` are accepted. Any other `VITE_*` name fails the dev server and the build.
+- **Secret-looking names** (containing `KEY`, `SECRET`, `TOKEN` or `PASSWORD`) are always rejected, even with an empty value.
+- **Production builds** (`vite build`) require `VITE_APP_MODE` and an `https://`, non-localhost `VITE_API_URL`. There are no production defaults. Development defaults to `demo`, MSW mocks and `http://localhost:8080`.
+- Set the variables for **both** the Production and Preview environments of each Cloudflare Pages project. A missing variable fails the build, so a forgotten Preview value shows up as a failed deploy, not a wrong app.
+
+| Variable | Demo | Personal | Status |
+|---|---|---|---|
+| `VITE_APP_MODE` | `demo` | `personal` | M1 ✓ (required in production) |
+| `VITE_API_URL` | api-demo URL | api-personal URL | M1 ✓ (required, https) |
+| `VITE_API_MOCKING` | unset | unset | M1 ✓ (ignored in production) |
+| `VITE_SUPABASE_URL` / Supabase publishable key | demo project | personal project | M4: naming decision pending (see feature checklist) |
+| Turnstile site key | ✓ | empty | M4: naming decision pending |
 
 ## GitHub Actions secrets (added in M12/M19)
 

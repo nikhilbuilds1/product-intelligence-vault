@@ -50,6 +50,11 @@ docs/            architecture, API, ADRs, checklists, limitations
 - Server state lives in TanStack Query (query-key factories per feature); local UI state stays in components. No global store unless justified.
 - Accessible by default: semantic elements, labels, keyboard support, visible focus.
 - Mobile-first layouts (360 px minimum).
+- **Build variants (ADR 0012):**
+  - Guard demo-only code with `__DEMO_BUILD__ && mode === 'demo'` in the module that contains it, so personal bundles don't include it. Add new demo-only wording to `PERSONAL_ONLY` in `scripts/check-bundle.mjs`.
+  - New `VITE_*` variables go in `ALLOWED_ENV_VARS` (`src/lib/env-schema.ts`) and `src/vite-env.d.ts`. Never secrets; don't weaken the secret-name rule.
+  - Read env by name (`import.meta.env.VITE_X`), never the whole object.
+- **Errors:** log only through `reportError` (`src/lib/report-error.ts`); never `console.error(error)` directly.
 
 **SQL**
 - Migrations are append-only and backward-compatible (expand → migrate → contract), because development shares the demo database.

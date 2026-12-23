@@ -15,5 +15,6 @@ Short records of significant decisions: context, decision, consequences. Never e
 | [0009](0009-contract-first-openapi.md) | Contract-first OpenAPI with generated TS types | Accepted |
 | [0010](0010-goose-migrations.md) | goose migrations embedded in Go (no Supabase CLI/Docker) | Accepted |
 | [0011](0011-frontend-toolchain.md) | Frontend toolchain versions (TS 6, ESLint 10, Vite 8, React Router 8, MSW 3) | Accepted |
+| [0012](0012-build-time-frontend-variants.md) | Build-time frontend variants (`__DEMO_BUILD__`) and env validation | Accepted |
 
 Template: copy [`template.md`](template.md).

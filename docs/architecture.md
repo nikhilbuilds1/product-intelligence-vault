@@ -62,23 +62,32 @@ Rules: every store method takes `userID`; the domain never imports adapter packa
 
 ```
 src/
-├─ main.tsx              starts MSW (dev only), creates router, renders providers
+├─ main.tsx              starts MSW (dev only, never blocks rendering), creates router,
+│                        wires React/React Router error hooks to reportError
 ├─ app/
-│  ├─ router.tsx         createRoutes(mode): lazy page routes; /sandbox only in demo
+│  ├─ router.tsx         createRoutes(mode): lazy page routes; /sandbox only in demo builds
 │  ├─ providers.tsx      AppModeContext + ThemeProvider (QueryClient joins in M6)
 │  ├─ app-mode.ts        useAppMode(): build env today, server capabilities from M4
 │  ├─ navigation.ts      NAV_ITEMS: one source for sidebar + bottom bar
-│  ├─ layouts/AppShell   sidebar ≥ md, top bar + bottom tabs < md, skip link
+│  ├─ layouts/AppShell   sidebar ≥ md, top bar + bottom tabs < md, skip link,
+│  │                     focus moves to the new page's <h1> after navigation
 │  ├─ RouteErrorBoundary errors render inside the shell; raw messages never shown
 │  └─ theme/             context + provider (system preference, persistence)
 ├─ features/<feature>/pages/   one lazily loaded chunk per page
-├─ components/           EmptyState, ErrorState, PageHeader, PageLoader, PrivacyBanner, ThemeToggle
+├─ components/           EmptyState, ErrorState, PageHeader (sets document title), PageLoader, …
 ├─ components/ui/        shadcn/ui (Radix) primitives: owned, generated code
-├─ lib/env.ts            Zod-validated VITE_* config
+├─ lib/env-schema.ts     env rules: allowlist, secret-name check, strict production schema
+├─ lib/env.ts            reads allowlisted VITE_* by name (dev: Zod; prod: build-validated)
+├─ lib/report-error.ts   the only error logger: full in dev, error kind only in production
 └─ mocks/                MSW handlers shared by browser (dev) and Node (tests)
+scripts/
+├─ check-bundle.mjs      inspects a production build (MSW, localhost, secrets, sandbox/Gemini)
+└─ check-config-guards.sh  misconfigured production builds must fail
 ```
 
 Routing uses React Router **data mode**. Pages are code-split with `lazy`. Framework code is split into `react-vendor` and `ui-vendor` chunks for long-term caching.
+
+**Build variants** ([ADR 0012](decisions/0012-build-time-frontend-variants.md)). `vite.config.ts` validates the environment before building and defines the compile-time constant `__DEMO_BUILD__`. Demo-only code is guarded by `__DEMO_BUILD__ && mode === 'demo'` in the module that contains it, so the bundler deletes it from personal builds. CI builds both variants and inspects the actual output files.
 
 ## 4. Key flows *(planned)*
 
